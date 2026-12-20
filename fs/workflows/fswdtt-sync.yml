@@ -2,7 +2,7 @@ name: fsWDTT sync upstream
 
 # Раз в 3 часа смотрит релизы автора (SpaceNeuroX/proxy-turn-vk-android).
 # Есть новая версия, которой у нас нет → берёт его код, накладывает fs/apply.py,
-# коммитит в main (merge-коммит: наш master + тег автора), ставит тег и собирает релиз.
+# коммитит в main (merge-коммит: наш main + тег автора), ставит тег и запускает fswdtt-release по тегу.
 # Если apply.py упал (автор переделал код) — ничего не выпускается, падает этот запуск.
 
 on:
@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: fswdtt-sync
@@ -25,8 +26,6 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-24.04
-    outputs:
-      tag: ${{ steps.merge.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -76,10 +75,12 @@ jobs:
           git push origin "refs/tags/$UPTAG"
           echo "tag=$UPTAG" >> "$GITHUB_OUTPUT"
 
-  release:
-    needs: sync
-    if: needs.sync.outputs.tag != ''
-    uses: ./.github/workflows/fswdtt-release.yml
-    with:
-      tag: ${{ needs.sync.outputs.tag }}
-    secrets: inherit
+      # тег, поставленный GITHUB_TOKEN, сам сборку не запускает — запускаем явно
+      - name: Start release build
+        if: steps.merge.outputs.tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPTAG: ${{ steps.merge.outputs.tag }}
+        run: gh workflow run fswdtt-release.yml --ref "$UPTAG"
+
