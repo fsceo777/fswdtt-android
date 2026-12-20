@@ -848,7 +848,7 @@ private fun PasswordDetailsSheet(
             }
 
             LinkRow(
-                label = "Ссылка qWDTT",
+                label = "Ссылка fsWDTT",
                 value = qwdttLink,
                 onCopy = {
                     clipboard.setText(AnnotatedString(qwdttLink))

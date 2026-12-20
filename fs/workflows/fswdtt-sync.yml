@@ -1,0 +1,85 @@
+name: fsWDTT sync upstream
+
+# Раз в 3 часа смотрит релизы автора (SpaceNeuroX/proxy-turn-vk-android).
+# Есть новая версия, которой у нас нет → берёт его код, накладывает fs/apply.py,
+# коммитит в main (merge-коммит: наш master + тег автора), ставит тег и собирает релиз.
+# Если apply.py упал (автор переделал код) — ничего не выпускается, падает этот запуск.
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: "Тег автора (пусто = последний релиз)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fswdtt-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.merge.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Find upstream release
+        id: up
+        shell: bash
+        env:
+          WANT: ${{ inputs.upstream_tag }}
+        run: |
+          tag="$WANT"
+          if [ -z "$tag" ]; then
+            tag="$(curl -fsSL https://api.github.com/repos/SpaceNeuroX/proxy-turn-vk-android/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')"
+          fi
+          echo "upstream: $tag"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "у нас уже есть $tag"; echo "tag=" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream and apply fsWDTT
+        id: merge
+        if: steps.up.outputs.tag != ''
+        shell: bash
+        env:
+          UPTAG: ${{ steps.up.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "fsWDTT bot"
+          git config user.email "fswdtt-bot@users.noreply.github.com"
+          prev="$(git rev-parse HEAD)"
+          git fetch --no-tags https://github.com/SpaceNeuroX/proxy-turn-vk-android "refs/tags/$UPTAG:refs/upstream/$UPTAG"
+          up="$(git rev-parse "refs/upstream/$UPTAG^{commit}")"
+          git checkout -q --detach "$up"
+          rm -rf .github/workflows
+          git checkout "$prev" -- fs README.md
+          mkdir -p .github/workflows && cp fs/workflows/*.yml .github/workflows/
+          python3 fs/apply.py .
+          git add -A
+          tree="$(git write-tree)"
+          commit="$(git commit-tree "$tree" -p "$prev" -p "$up" -m "fsWDTT $UPTAG: код автора $UPTAG + правки FS VPN")"
+          git push origin "$commit:refs/heads/main"
+          git tag "$UPTAG" "$commit"
+          git push origin "refs/tags/$UPTAG"
+          echo "tag=$UPTAG" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: sync
+    if: needs.sync.outputs.tag != ''
+    uses: ./.github/workflows/fswdtt-release.yml
+    with:
+      tag: ${{ needs.sync.outputs.tag }}
+    secrets: inherit

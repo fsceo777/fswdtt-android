@@ -336,7 +336,7 @@ fun MainScreen(
         if (currentCode >= SettingsStore.SUPPORT_NOTICE_VERSION_CODE &&
             supportShownFor < SettingsStore.SUPPORT_NOTICE_VERSION_CODE
         ) {
-            showSupportNotice = true
+            showSupportNotice = false // fsWDTT: без окна доната
         }
     }
 
@@ -563,7 +563,7 @@ fun MainScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "Вы можете получить готовые конфиги напрямую в этих Telegram-ботах:",
+                        "Доступ и готовые ссылки — в нашем Telegram-боте:",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Column(
@@ -572,7 +572,7 @@ fun MainScreen(
                     ) {
                         Button(
                             onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/darkbit_vpnbot"))
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/fsociety_VPN_bot"))
                                 context.startActivity(intent)
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -584,33 +584,13 @@ fun MainScreen(
                             contentPadding = PaddingValues(vertical = 10.dp)
                         ) {
                             Text(
-                                "🤖 @darkbit_vpnbot",
+                                "🤖 @fsociety_VPN_bot",
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
 
-                        Button(
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/sidylinkbot"))
-                                context.startActivity(intent)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(vertical = 10.dp)
-                        ) {
-                            Text(
-                                "🤖 @sidylinkbot",
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -619,7 +599,7 @@ fun MainScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        "Все дальнейшие обновления и новости мы будем публиковать в нашем канале:",
+                        "Доступ, обновления и поддержка — в нашем боте:",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Button(
@@ -635,7 +615,7 @@ fun MainScreen(
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(vertical = 10.dp)
                     ) {
-                        Text("📢 @darkbitVPN", style = MaterialTheme.typography.labelLarge)
+                        Text("🤖 @fsociety_VPN_bot", style = MaterialTheme.typography.labelLarge)
                     }
                     Text(
                         "Просто скопируйте текст профиля или конфигурационный файл и импортируйте его на вкладке «Профили». Эта памятка также доступна в настройках.",
